@@ -270,6 +270,20 @@ func TestDefaultOption(t *testing.T) {
 		assert.Equal(t, 5*time.Minute, *w.StateOf(step).Option().Timeout)
 	})
 
+	t.Run("Step-level Retry does not change StepDefaults", func(t *testing.T) {
+		w := &Workflow{
+			Option: WorkflowOption{StepDefaults: &StepOption{RetryOption: &RetryOption{Attempts: 2}}},
+		}
+		custom, other := NoOp("custom"), NoOp("other")
+		w.Add(
+			Step(custom).Retry(func(ro *RetryOption) { ro.Attempts = 10 }),
+			Step(other),
+		)
+		assert.EqualValues(t, 10, w.StateOf(custom).Option().RetryOption.Attempts)
+		assert.EqualValues(t, 2, w.StateOf(other).Option().RetryOption.Attempts)
+		assert.EqualValues(t, 2, w.Option.StepDefaults.RetryOption.Attempts)
+	})
+
 	t.Run("Timeout last-write wins", func(t *testing.T) {
 		w := new(Workflow)
 		step := NoOp("step")

@@ -161,6 +161,12 @@ func (w *Workflow) Add(was ...Builder) *Workflow {
 				if w.Option.StepDefaults != nil && config != nil {
 					config.Option = slices.Insert(config.Option, 0, func(o *StepOption) {
 						*o = *w.Option.StepDefaults
+						// Copy RetryOption, so per-step Retry calls don't
+						// change the defaults of the other steps.
+						if o.RetryOption != nil {
+							retry := *o.RetryOption
+							o.RetryOption = &retry
+						}
 					})
 				}
 				w.addStep(step, config)
